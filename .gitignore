@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.DS_Store
+# Nunca subir cookies ni vídeos descargados / Never commit cookies or downloads
+cookies*.txt
+*.mp4
+*.wav
+frames/

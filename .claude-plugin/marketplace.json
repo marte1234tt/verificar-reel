@@ -1,0 +1,12 @@
+{
+  "name": "verificar-reel",
+  "owner": { "name": "marte1234tt" },
+  "plugins": [
+    {
+      "name": "verificar-reel",
+      "source": "./",
+      "description": "Ve, transcribe y verifica vídeos de redes sociales (Instagram, TikTok, YouTube...) con Whisper local y fuentes.",
+      "version": "1.0.0"
+    }
+  ]
+}
