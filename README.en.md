@@ -24,6 +24,18 @@ Also:
 
 ## Install
 
+**Works on Windows, macOS and Linux. All you need is Python 3.9+.**
+
+### The easy way: ask Claude
+
+In Claude Code, paste:
+
+```
+Install this skill: https://github.com/marte1234tt/verificar-reel.git
+```
+
+Claude clones and installs it following [INSTALAR.md](INSTALAR.md). Then restart Claude Code.
+
 ### Claude Code (plugin)
 
 ```
@@ -37,21 +49,34 @@ Download [`verificar-reel.skill`](verificar-reel.skill) and upload it in claude.
 
 ### Manual skills folder
 
+macOS / Linux:
 ```bash
 git clone https://github.com/marte1234tt/verificar-reel.git
-cp -r verificar-reel/skills/verificar-reel ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r verificar-reel/skills/verificar-reel ~/.claude/skills/
+python3 ~/.claude/skills/verificar-reel/scripts/preparar.py --comprobar
+```
+
+Windows (PowerShell):
+```powershell
+git clone https://github.com/marte1234tt/verificar-reel.git
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
+Copy-Item -Recurse verificar-reel\skills\verificar-reel "$env:USERPROFILE\.claude\skills\"
+python "$env:USERPROFILE\.claude\skills\verificar-reel\scripts\preparar.py" --comprobar
 ```
 
 ## Requirements
 
-- **Python 3.9+**, **ffmpeg** and **curl**.
-- That's it: on first run the skill creates `~/.cache/verificar-reel/venv` with [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [faster-whisper](https://github.com/SYSTRAN/faster-whisper). This takes 1-2 minutes and downloads the Whisper `small` model (~500 MB, cached).
+- **Python 3.9+** on Windows, macOS or Linux. That's it: no need to install ffmpeg.
+- On first run the skill creates an isolated environment (`~/.cache/verificar-reel/venv`; on Windows `%LOCALAPPDATA%\verificar-reel\venv`) with [yt-dlp](https://github.com/yt-dlp/yt-dlp), [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg), which bundles its own ffmpeg. This takes 1-2 minutes and downloads the Whisper `small` model (~500 MB, cached).
+- On Debian/Ubuntu you may need `sudo apt install python3-venv`.
 
 ## Script options
 
 ```bash
-bash skills/verificar-reel/scripts/preparar.sh "<url-or-file>" ./out [options]
+python3 skills/verificar-reel/scripts/preparar.py "<url-or-file>" ./out [options]
 ```
+
+On Windows use `python` instead of `python3`. If Instagram or TikTok change and downloads stop working, add `--actualizar` to update yt-dlp.
 
 | Option | Purpose |
 |---|---|

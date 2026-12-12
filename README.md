@@ -29,6 +29,18 @@ Además:
 
 ## Instalación
 
+**Funciona en Windows, macOS y Linux. Solo necesitas Python 3.9 o superior.**
+
+### La forma fácil: pídeselo a Claude
+
+En Claude Code, pega esto:
+
+```
+Instálame esta skill: https://github.com/marte1234tt/verificar-reel.git
+```
+
+Claude la clona y la instala siguiendo [INSTALAR.md](INSTALAR.md). Después, reinicia Claude Code y listo.
+
 ### Claude Code (plugin)
 
 ```
@@ -42,15 +54,26 @@ Descarga [`verificar-reel.skill`](verificar-reel.skill) y súbelo en claude.ai, 
 
 ### Carpeta de skills manual
 
+macOS / Linux:
 ```bash
 git clone https://github.com/marte1234tt/verificar-reel.git
-cp -r verificar-reel/skills/verificar-reel ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r verificar-reel/skills/verificar-reel ~/.claude/skills/
+python3 ~/.claude/skills/verificar-reel/scripts/preparar.py --comprobar
+```
+
+Windows (PowerShell):
+```powershell
+git clone https://github.com/marte1234tt/verificar-reel.git
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
+Copy-Item -Recurse verificar-reel\skills\verificar-reel "$env:USERPROFILE\.claude\skills\"
+python "$env:USERPROFILE\.claude\skills\verificar-reel\scripts\preparar.py" --comprobar
 ```
 
 ## Requisitos
 
-- **Python 3.9+**, **ffmpeg** y **curl**.
-- Nada más: la primera vez la skill crea un entorno en `~/.cache/verificar-reel/venv` con [yt-dlp](https://github.com/yt-dlp/yt-dlp) y [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Tarda 1-2 minutos y descarga el modelo `small` de Whisper (unos 500 MB), que queda en caché.
+- **Python 3.9+** en Windows, macOS o Linux. Nada más: no hace falta instalar ffmpeg ni nada a mano.
+- La primera vez, la skill crea un entorno aislado (`~/.cache/verificar-reel/venv`; en Windows, `%LOCALAPPDATA%\verificar-reel\venv`) con [yt-dlp](https://github.com/yt-dlp/yt-dlp), [faster-whisper](https://github.com/SYSTRAN/faster-whisper) e [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg), que trae su propio ffmpeg. Tarda 1-2 minutos y descarga el modelo `small` de Whisper (unos 500 MB), que queda en caché.
+- En Debian/Ubuntu puede hacer falta `sudo apt install python3-venv`.
 
 ## Uso
 
@@ -65,8 +88,10 @@ resúmeme este vídeo: https://www.tiktok.com/@cuenta/video/XXXX
 El script también se puede usar directamente:
 
 ```bash
-bash skills/verificar-reel/scripts/preparar.sh "<enlace-o-archivo>" ./salida [opciones]
+python3 skills/verificar-reel/scripts/preparar.py "<enlace-o-archivo>" ./salida [opciones]
 ```
+
+En Windows, usa `python` en lugar de `python3`. Si Instagram o TikTok cambian y la descarga deja de funcionar, añade `--actualizar` para actualizar yt-dlp.
 
 | Opción | Para qué |
 |---|---|

@@ -17,8 +17,10 @@ Elige el modo por la pregunta. Si pega un reel con consejos, cifras o noticias, 
 Usa una carpeta de trabajo nueva por vídeo (en el scratchpad o en una carpeta temporal):
 
 ```bash
-bash <ruta-de-esta-skill>/scripts/preparar.sh "<enlace-o-archivo>" "<carpeta>/video-<algo-único>" [opciones]
+python3 "<ruta-de-esta-skill>/scripts/preparar.py" "<enlace-o-archivo>" "<carpeta>/video-<algo-único>" [opciones]
 ```
+
+En **Windows** usa `python` o `py` en lugar de `python3` (allí `python3` suele abrir la Microsoft Store), y comillas dobles en las rutas.
 
 | Opción | Para qué |
 |---|---|
@@ -30,7 +32,8 @@ bash <ruta-de-esta-skill>/scripts/preparar.sh "<enlace-o-archivo>" "<carpeta>/vi
 | `--idioma es` / `--modelo medium` | Fijar el idioma o usar un modelo más preciso y más lento. |
 | `--cookies archivo.txt` / `--cookies-from-browser firefox` | Fuentes que exigen sesión. Lee antes el apartado de cookies. |
 
-- La primera vez crea un entorno en `~/.cache/verificar-reel/venv` con `yt-dlp` y `faster-whisper` (1-2 min). Necesita `ffmpeg` y `curl`.
+- Solo necesita **Python 3.9+**, en Windows, macOS o Linux. La primera vez crea un entorno aislado (`~/.cache/verificar-reel/venv`; en Windows, `%LOCALAPPDATA%\verificar-reel\venv`) con `yt-dlp`, `faster-whisper` e `imageio-ffmpeg`, que trae su propio ffmpeg. Tarda 1-2 min. Si en Debian/Ubuntu falla por falta de `venv`, indica al usuario `sudo apt install python3-venv`.
+- Si una descarga que antes funcionaba empieza a fallar con errores raros del extractor (Instagram y TikTok cambian a menudo), repite con `--actualizar` delante de los argumentos para actualizar yt-dlp.
 - Acepta enlaces `/share/`, `/reel/` y `/p/` de Instagram, cualquier enlace que soporte yt-dlp y archivos locales (`.mp4`, `.mov`, `.mkv`, `.webm`...). Si el usuario sube un vídeo, pásale la ruta del archivo.
 - Imprime los metadatos (título, autor, cuenta, descripción, fecha, vistas, likes, comentarios, duración), la lista de fotogramas con `t=MM:SS` y la transcripción, indicando su fuente.
 - Si el sistema de permisos bloquea la descarga, explica para qué la necesitas y deja que el usuario decida; no intentes rodear el bloqueo.

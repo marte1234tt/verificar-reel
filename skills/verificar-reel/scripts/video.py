@@ -1,7 +1,7 @@
 """Prepara un vídeo para que Claude lo vea y lo oiga: descarga, metadatos,
 fotogramas con su marca de tiempo y transcripción (subtítulos o Whisper local).
 
-Uso (normalmente a través de preparar.sh):
+Uso (normalmente a través de preparar.py, que funciona en Windows, macOS y Linux):
     video.py <url-o-archivo> <carpeta-salida> [opciones]
 
 Opciones:
@@ -29,8 +29,34 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 import wave
 from pathlib import Path
+
+# La consola de Windows no siempre usa UTF-8: evitar errores con tildes y emojis
+for _flujo in (sys.stdout, sys.stderr):
+    try:
+        _flujo.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
+
+def ruta_ffmpeg():
+    """ffmpeg del sistema si existe; si no, el que trae imageio-ffmpeg (todas las plataformas)."""
+    sistema = shutil.which("ffmpeg")
+    if sistema:
+        return sistema
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        sys.exit("ERROR: no encuentro ffmpeg. Ejecuta preparar.py (instala uno propio) "
+                 "o instala ffmpeg en el sistema.")
+
+
+FFMPEG = ruta_ffmpeg()
+TXT = {"text": True, "encoding": "utf-8", "errors": "replace"}
 
 PATRON_IG = re.compile(r"instagram\.com/(?:[^/]+/)?(?:reel|reels|p|tv)/([A-Za-z0-9_-]+)")
 EXT_VIDEO = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi"}
@@ -71,18 +97,30 @@ def resolver_instagram(url):
     m = PATRON_IG.search(url)
     if m:
         return m.group(1)
-    if "instagram.com/share/" in url and shutil.which("curl"):
+    if "instagram.com/share/" not in url:
+        return None
+    destino = ""
+    if shutil.which("curl"):
         try:
             cab = subprocess.run(["curl", "-sI", "-A", "Mozilla/5.0", url],
-                                 capture_output=True, text=True, timeout=30).stdout
+                                 capture_output=True, timeout=30, **TXT).stdout
+            destino = next((l for l in cab.splitlines() if l.lower().startswith("location:")), "")
         except subprocess.TimeoutExpired:
-            return None
-        for linea in cab.splitlines():
-            if linea.lower().startswith("location:"):
-                m = PATRON_IG.search(linea)
-                if m:
-                    return m.group(1)
-    return None
+            pass
+    if not destino:
+        class SinRedireccion(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *args, **kwargs):
+                return None
+        try:
+            urllib.request.build_opener(SinRedireccion).open(
+                urllib.request.Request(url, method="HEAD", headers={"User-Agent": "Mozilla/5.0"}),
+                timeout=30)
+        except urllib.error.HTTPError as e:
+            destino = e.headers.get("Location", "")
+        except Exception:
+            pass
+    m = PATRON_IG.search(destino)
+    return m.group(1) if m else None
 
 
 def args_cookies(a):
@@ -118,8 +156,8 @@ def descargar(url, salida, a):
                    "--write-subs", "--write-auto-subs",
                    "--sub-langs", "es,es-ES,es-419,es-orig,en,en-US,en-GB,en-orig",
                    "--sub-format", "vtt/best", "--convert-subs", "vtt",
-                   *args_cookies(a), "-o", str(salida / "video.%(ext)s"), "--", u]
-            r = subprocess.run(cmd, capture_output=True, text=True)
+                   "--ffmpeg-location", FFMPEG, *args_cookies(a), "-o", str(salida / "video.%(ext)s"), "--", u]
+            r = subprocess.run(cmd, capture_output=True, **TXT)
             # yt-dlp puede salir con error por un subtítulo aunque el vídeo esté bien
             if (salida / "video.mp4").exists():
                 return True
@@ -140,17 +178,19 @@ def descargar(url, salida, a):
 # ---------------------------------------------------------------- metadatos
 
 def sondear(video):
-    r = subprocess.run(["ffprobe", "-v", "quiet", "-print_format", "json",
-                        "-show_format", "-show_streams", str(video)],
-                       capture_output=True, text=True)
-    d = json.loads(r.stdout or "{}")
-    streams = d.get("streams", [])
-    v = next((s for s in streams if s.get("codec_type") == "video"), {})
-    return {
-        "duracion": float(d.get("format", {}).get("duration") or v.get("duration") or 0),
-        "tiene_audio": any(s.get("codec_type") == "audio" for s in streams),
-        "ancho": v.get("width"), "alto": v.get("height"),
-    }
+    """Duración y pistas con PyAV (instalado con faster-whisper): así no hace falta ffprobe."""
+    import av
+    with av.open(str(video)) as c:
+        dur = c.duration / 1_000_000 if c.duration else 0.0
+        if not dur:
+            dur = max((float(s.duration * s.time_base) for s in c.streams if s.duration), default=0.0)
+        v = c.streams.video[0] if c.streams.video else None
+        return {
+            "duracion": float(dur),
+            "tiene_audio": bool(c.streams.audio),
+            "ancho": v.codec_context.width if v else None,
+            "alto": v.codec_context.height if v else None,
+        }
 
 
 def metadatos(salida, sonda, origen):
@@ -204,7 +244,7 @@ def fotogramas(video, salida, ini, fin, fps, n, ancho):
         shutil.rmtree(carpeta)
     carpeta.mkdir()
     rango = (["-ss", str(ini)] if ini else []) + (["-to", str(fin)] if fin else [])
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *rango, "-i", str(video),
+    subprocess.run([FFMPEG, "-loglevel", "error", "-y", *rango, "-i", str(video),
                     "-vf", f"fps={fps:.4f},scale={ancho}:-2", "-frames:v", str(n), "-q:v", "4",
                     str(carpeta / "tmp_%04d.jpg")], check=True)
     rutas = []
@@ -288,7 +328,7 @@ def whisper(video, salida, ini, fin, modelo, idioma):
 
     rango = (["-ss", str(ini)] if ini else []) + (["-to", str(fin)] if fin else [])
     wav = salida / "audio.wav"
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *rango, "-i", str(video),
+    subprocess.run([FFMPEG, "-loglevel", "error", "-y", *rango, "-i", str(video),
                     "-vn", "-ar", "16000", "-ac", "1", str(wav)], check=True)
     # Audio ya decodificado: algunas versiones de PyAV fallan dentro de faster-whisper
     with wave.open(str(wav)) as w:

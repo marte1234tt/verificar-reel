@@ -1,6 +1,6 @@
 {
   "name": "verificar-reel",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Ve, transcribe y verifica vídeos de Instagram, TikTok, YouTube y más: transcripción local con Whisper y comprobación de cada afirmación con fuentes. / Watch, transcribe and fact-check short videos with local Whisper.",
   "author": { "name": "marte1234tt" },
   "homepage": "https://github.com/marte1234tt/verificar-reel",
